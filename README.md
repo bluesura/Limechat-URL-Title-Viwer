@@ -38,7 +38,6 @@ LimeChat にコピーして使うスクリプトです。
 
 - [LimeChat のイベント](docs/LimeChatイベント.md)
 - [URL タイトル取得の確認用 URL](docs/URLタイトル取得のテストURL.md)
-- [URL タイトル取得の改造案](docs/URLタイトル取得の改造案.md)。複数 URL への対応と、150 文字で切ることは見送りました。
 
 作業するときの制約は [AGENTS.md](AGENTS.md) にあります。
 
