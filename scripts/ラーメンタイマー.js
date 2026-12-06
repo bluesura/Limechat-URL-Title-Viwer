@@ -1,5 +1,5 @@
 ﻿/**
- * @autor sura.
+ * @autor sura(bluesura).
  * @description ラーメンタイマー.
  */
 
@@ -59,7 +59,7 @@ function setRamen(_prefix, _channel, _text) {
 			setTimeout(function() {
 				sendComplete(nick, _channel, 3);
 			}, 180000);
-			send(_channel, 'Timer(3分);')
+			send(_channel, '[script]Timer(3分);')
 		}
 	} else {
 		send(_channel, '[script]' + nick + 'さんのタイマーはセットされてますよ（*´ω｀*）')

@@ -1,5 +1,5 @@
 /**
- * @author sura
+ * @author sura(bluesura)
  * twitter: bluesura
  */
 
@@ -92,9 +92,9 @@ function writeHistory() {
 					file.writeLine(user + ',' + time);
 			}
 		}
-	}　catch (e) { log('error_write: ' + e.message); }
-
-	file.close();
+	} catch (e) { log('error_write: ' + e.message); }
+	if (file)
+		file.close();
 }
 
 /**
@@ -110,8 +110,9 @@ function readHistory() {
 				array[line[0]] = line[1];
 			}
 		}
-	}　catch (e) { log('error_write: ' + e.message); }
-	file.close();
+	} catch (e) { log('error_read: ' + e.message); }
+	if (file)
+		file.close();
 	return array;
 }
 
@@ -157,21 +158,22 @@ function sendChannel(_axo, _data) {
 		var time = text.match(
 			/<published>(\d\d\d\d)-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/
 		);
-		if (time)
+		if (time) {
 			time = new Date(
 				time[1], time[2] - 1, time[3], time[4], time[5], time[6]
 			);
-		else
-			time = 0;
-		//投稿日が前回のものより新しいものが投稿されたら通知
-		if ((update_list[_data.user] < time) || !(update_list[_data.user])) {
-			if(/<entry>.*?<title>(.*?)<\/title>.*?<\/entry>/i.exec(text));
-				send(action_channel, RegExp.$1);
-			if(/<entry>.*?<link rel="alternate" type="text\/html" href="(.*?)"\/>.*?<\/entry>/i.exec(text));
-				send(action_channel, RegExp.$1);
-			if (sound_file) playSound(sound_file);
-			update_list[_data.user] = time * 1;
-			writeHistory();
+			//投稿日が前回のものより新しいものが投稿されたら通知
+			if ((update_list[_data.user] < time) || !(update_list[_data.user])) {
+				var titleMatch = /<entry>.*?<title>(.*?)<\/title>.*?<\/entry>/i.exec(text);
+				var linkMatch = /<entry>.*?<link rel="alternate" type="text\/html" href="(.*?)"\/>.*?<\/entry>/i.exec(text);
+				if (titleMatch && linkMatch) {
+					send(action_channel, titleMatch[1]);
+					send(action_channel, linkMatch[1]);
+				}
+				if (sound_file) playSound(sound_file);
+				update_list[_data.user] = time * 1;
+				writeHistory();
+			}
 		}
 	} catch(e) {
 		log(e.message + ':' + _data.url + text);

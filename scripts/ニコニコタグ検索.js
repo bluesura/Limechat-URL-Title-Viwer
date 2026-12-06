@@ -1,318 +1,11 @@
 ﻿/**
- @description .
- @author sura.
- @version v0.
- @since 2011/04/29.
+ * @author sura(bluesura).
+ * @description ニコニコのタグ検索とキーワード検索.
+ * 読み込み時には通信しない。指定チャンネルで「タグ 言葉」または「検索 言葉」と言う。
  */
 
-function event::onLoad() {
-	// A.onLoad();
-}
-
-function event::onUnload() {
-	A = null;
-}
-
-var A = (function() {
-var channel = '#凶悪MUGEN_test';
-var update = null;
-
-function init() {
-	if (update === null) {
-		update = {
-			'twitter': readFile('twitter.log'),
-			'mugen_guild': readFile('mugen_guild.log'),
-			'niconico': readFile('niconico.log')
-		};
-	}
-}
-
-function finish() {
-	// for (var i in update) {
-		
-	// }
-}
-
-var property = {
-	onLoad: function() {
-		init();
-		getTweets('%23MUGEN%E6%9B%B4%E6%96%B0%E6%83%85%E5%A0%B1');
-	},
-	onUnload: function() {
-	}
-};
-
-/**
- * @description 前回のどこまで更新を確認したか、履歴を書き込みます。
- * @param {Array} _text .
- */
-function writeHistory(_text) {
-	try {
-		var file = openFile(history_path, false);
-		if (file) {
-			for (var i = 0, length = _text.length; i < length; i++) {
-				file.writeLine(_text[i]);
-			}
-		}
-	} catch ($) {
-		log('error_write:' + $.message);
-		file.close();		
-		return false;
-	}
-	file.close();
-	return true;
-}
-
-/**
- * @description 前回の履歴ファイルを読み込んで、配列を返します,ファイルはNicoLog\nico.log.
- * @param {String} _path .
- * @return {Array} 読み込んだファイルの配列を返す.
- */
-function readFile(_path) {
-	try {
-		var file = openFile(_path);
-		var array = [];
-		if (file) {
-			var line = '';
-			while (line = file.readLine()) {
-				array.push(line);
-			}
-		}
-	} catch ($) {
-		log('error_write: ' + $.message);
-	} finally {
-		file.close();
-	}
-	return array;
-}
-
-getNiconicoSearch('mugen')
-function getNiconicoSearch(_keyword, _type, _alt, _page, _sort, _order) {
-	var url = 'http://www.nicovideo.jp';
-
-	// http://www.nicovideo.jp/tag/mugen
-	// http://www.nicovideo.jp/search/mugen
-	// http://www.nicovideo.jp/mylist_search/mugen
-
-	// type: search（キーワード検索）, tag（タグ検索） default, mylist_search(マイリスト検索)
-	switch (_type) {
-		case 'tag':
-			url += '/tag';
-		break;
-		case 'keyword':
-			url += '/search';
-		break;
-		case 'mylist':
-			url += '/mylist_search';
-		break;
-		default:
-			url += '/tag';
-		break;
-	}
-
-	if (_keyword.length) {
-		url += '/' + encodeURIComponent(_keyword);
-	} else {
-		log('_keywordを入力はよ！');
-		return;
-	}
-
-	// alt:データ返却型
-	// xml
-	// json default
-	// array
-	// 検索結果は以下のように取得されます。
-	// JSONの場合
-	// {
-			// "isNotError":取得できたかどうか（boolean）
-			// "results":ヒット数,
-			// "pages":総ページ数,（ニコニコの仕様で50ページまで）
-			// "entry":[
-					// {
-							// "id":動画ID,
-							// "description":説明,
-							// "url":URL,
-							// "thumbUrl":サムネイルのURL,
-							// "length":動画の長さ,
-							// "viewCount":再生数,
-							// "mylistCount":マイリスト数,
-							// "commentCount":コメント数
-					// },・・・
-			// ]
-	// }
-
-	// XMLの場合
-	// <feed>
-			// <isNotError>取得できたかどうか（boolean）
-			// <results>ヒット数
-			// <pages>総ページ数（ニコニコの仕様で50ページまで）
-			// <entry>
-							// <id>動画ID
-							// <description>:説明
-							// <url>URL
-							// <thumbUrl>:サムネイルのURL
-							// <length>動画の長さ
-							// <viewCount>:再生数
-							// <mylistCount>:マイリスト数
-							// <commentCount>:コメント数
-			// </entry>
-	// </feed>
-
-	url += '?';
-
-	// page:ページ数
-	// default なし
-	if (_page > 0) {
-		url += 'page=' + _page + '&';
-	}
-
-	// sort:
-	// v（再生数順）, n（新着コメント順）, r（コメント数順）,
-	// m（マイリスト数順）, f（投稿日時順） default, l（動画の長さ順）
-	// mylist_search
-	// c(人気順), i(動画数), n(更新順), s(適合率)
-	if (_type === 'tag' || _type === 'keyword') {
-		switch (_sort) {
-			case 'view':
-				url += 'sort=v' + '&';
-			break;
-			case 'post':
-				url += 'sort=n' + '&';
-			break;
-			case 'comment':
-				url += 'sort=r' + '&';
-			break;
-			case 'mylist':
-				url += 'sort=m' + '&';
-			break;
-			case 'upload':
-				url += 'sort=f' + '&';
-			break;
-			case 'length':
-				url += 'sort=l' + '&';
-			break;
-		}
-	} else if (_type === 'mylist') {
-		switch (_sort) {
-			case 'popularity':
-				url += 'sort=c' + '&';
-			break;
-			case 'movie':
-				url += 'sort=i' + '&';
-			break;
-			case 'update':
-				url += 'sort=n' + '&';
-			break;
-			case 'match':
-				url += 'sort=s' + '&';
-			break;
-		}
-	} else {
-		url += 'sort=f' + '&';
-	}
-
-	// order:
-	// d（降順） default, a（昇順）
-	switch (_order) {
-		case 'asc':
-			url += 'order=a' + '&';
-		break;
-		case 'desc':
-			url += 'order=d' + '&';
-		break;
-		default:
-			url += 'order=d' + '&';
-		break;
-	}
-
-	var callback = function(_text) {
-		var regexp = /<td style=\"background:url\(\'http:\/\/res\.nimg\.jp\/img\/common\/thumb\/split_line\.png\'\) no\-repeat bottom left; padding-bottom:6px;\">(.|\n|\r)*?<\/td>/g;
-		var temp = {'text': '', 'date': 0, 'url': ''};
-		_text = _text.match(regexp);
-		if (_text) {
-			for (var i = 0, length = _text.length; i < length; i++) {
-				/<strong>(.*?)<\/strong>/.exec(_text[i]);
-				temp.date = new Date((RegExp.$1).replace(/日/, '').replace(/年|月/g, '/')) | 0;
-				/<a href="(.*?)".*?>(.*?)<\/a>/.exec(_text[i]);
-				temp.url = 'http://www.nicovideo.jp/' + RegExp.$1;
-				temp.text = RegExp.$2;
-				/<p class="vinfo_description".*?>(.*?)<\/p>/.exec(_text[i]);
-				temp.text += RegExp.$1;
-				// send(channel, temp.text + ' [URL]' + temp.url);
-				log(temp.text + ' [URL]' + temp.url);
-			}
-		}
-	}
-	getText(url, 'GET', callback)
-	return url;
-}
-
-function getTweets(_keyword) {
-	var url = 'http://search.twitter.com/search.json?q=' + _keyword;
-	getText(url, 'HEAD', sendTweets, sendTweets);
-}
-
-function sendTweets(_text) {
-	var json = JSON.parse(_text);
-	json = json['results'];
-	for (var i = 0, length = json.length; i < length; i++) {
-		// tweet.push(json[i]['text']);
-		log((new Date(json[i]['created_at']))|0);
-		// send(channel, tweets[i]);
-	}	
-}
-
-function getText(_url, _method, _callback, _callback2) {
-	if (_url === undefined || _method === undefined ) {
-		log('パラメータが不足しています。');
-		return;
-	}
-	var axo = XMLHttpRequest();
-	axo.onreadystatechange = function() {
-		if (axo.readyState == 4) {
-			try {
-				if (_method == 'GET') {
-					if (typeof _callback === 'function') {
-						_callback(unescape(encodeCharset(axo).replace(/\\u/g, '%u')));
-					}
-				} else if (_method == 'HEAD') {
-					var regexp = /(text\/\w+|application\/(atom(cat|svc)?\+xml|json))/;
-					var length_content = axo.getResponseHeader('Content-Length');
-					// log(axo.getAllResponseHeaders());
-					if (regexp.exec(axo.getResponseHeader('Content-Type'))) {
-						getText(_url, 'GET', _callback);
-					} else if (length_content) {
-						if (typeof _callback2 === 'function') {
-							// ファイルサイズ
-							_callback2(getStringFilesize(length_content));
-						}
-					}
-				}
-			} catch (e) {
-				_callback2(e.message);
-			} finally {
-				axo.onreadystatechange = new Function();/*メモリリーク回避*/
-			}
-		}
-	}
-	try {
-		axo.open(_method, _url, true);
-		if (_method == 'GET') {
-			// axo.setRequestHeader('Range','bytes=0-32768');/*Range Headerで分割ダウンロード*/
-			axo.setRequestHeader('User-Agent','Mozilla/5.0 (compatible; url.js@limechat;)');
-		}
-		axo.send('');
-	} catch (e) {
-		axo.onreadystatechange = new Function();/*メモリリーク回避*/
-		_callback2(e.message);
-	}
-}
-
-/**
- @description あらかじめヘッダーでGETしていいものか確認.
- @return ActiveXObject(XMLHTTP) Objectを返します。.
- */
-function XMLHttpRequest() {
+var searching = false;
+var id_prog = (function() {
 	var progIDs = [
 		'Msxml2.ServerXMLHTTP.6.0',
 		'Msxml2.ServerXMLHTTP.5.0',
@@ -327,95 +20,107 @@ function XMLHttpRequest() {
 		'Msxml2.XMLHTTP',
 		'Microsoft.XMLHTTP'
 	];
-
-	for (var i = 0; i < progIDs.length; ++i) {
+	var i;
+	for (i = 0; i < progIDs.length; i++) {
 		try {
-			return new ActiveXObject(progIDs[i]);
+			new ActiveXObject(progIDs[i]);
+			return progIDs[i];
 		} catch (e) {
 			if (i == progIDs.length - 1)
 				log('XMLHTTPが使用できません。');
 		}
 	}
-}
-
-/**
- @description 数値をbyte単位にして返します.
- @param {Number} _byte 変換したい数値.
- @return {Number} 変換された数値.
- */
-function getStringFilesize(_byte) {
-	if (_byte > 1023) {
-		if (_byte > 1048575) {
-				if (_byte > 1073741823) {
-					return (_byte/1073741824|0) + 'GB';
-				}
-			return (_byte/1048576|0) + 'MB';
-		}
-		return (_byte/1024|0) + 'KB';
-	}
-	return (_byte|0) + 'Byte';
-}
-
-/**
- @description ADODB.Streamでバイナリデータを記述されている文字コードに変換して返します.
- @param {Object} _axo ActiveXObject('Msxml')でGETしたObject.
- @return {String} 変換された文字列.
- */
-function encodeCharset(_axo) {
-	var stream = new ActiveXObject('ADODB.Stream');
-	var charset = '_autodetect';
-	try {
-		var text = _axo.responseText.slice(0, 1024*1024/2);
-		if (_axo.getResponseHeader('Content-Type').match(/charset=["']?([\w-]+)/i)) {
-			charset = RegExp.$1;
-		} else if (text.match(/<head(?:.|\n)*?>(?:.|\n)*?charset=["']?([\w-_]+)(?:.|\n)*?<\/head>/i)) {
-			charset = RegExp.$1;
-		}
-	} catch (e) {
-		charset = 'Shift_JIS';
-	} finally {
-		if (charset === 'utf-8') { return text; }
-		stream.Charset = charset;
-	}
-	try {
-		stream.Open();
-		stream.Type = 1;
-		stream.Write(_axo.responseBody);
-		stream.Position = 0;
-		stream.Type = 2;
-		text = stream.ReadText();
-	} catch (e) {} finally {
-		stream.Close();
-	}
-	return text;
-}
-
-/**
- @description HTML文字コード表現から文字列へ
- @param {String} _text 変換する文字列.
- @return {String} 変換された文字列.
- */
-function unescapeHtmlCharacter(_text) {
-	var ReplaceReg = new RegExp(/&#(\d+);?|&#x([0-9a-fA-F]+);?|&(amp|gt|lt|nbsp|quot)(;)?/g);
-	var Entities = {'nbsp': 160, 'quot': 34, 'gt': 62, 'lt': 60, 'amp': 38};
-	try {
-		var temp;
-		while(_text != (temp = _text.replace(ReplaceReg, function(str, num, hex, ent,l) {
-			if (num)
-				return String.fromCharCode(num);
-			else if (hex)
-				return String.fromCharCode(parseInt('0x' + hex));
-			else if (Entities[ent])
-				return String.fromCharCode(Entities[ent]);
-			else
-				return '&' + ent + l;
-		}))){_text = temp;};
-	} catch (e) {log(e.message + ' : ' + _text)}
-	return _text;
-}
-
-return property;
 })();
+
+function event::onChannelText(_prefix, _channel, _text) {
+	var matched, keyword, targets;
+	if (!/#(凶悪MUGEN_雑談|MUGEN凶悪info|ニコMUGEN)/.test(_channel))
+		return;
+	if (/\[(マクロ|スクリプト|macro|script|URL)\]/i.test(_text))
+		return;
+	matched = /^(タグ|検索)[ \t　]+(.+)$/.exec(_text);
+	if (!matched)
+		return;
+	keyword = matched[2].replace(/^[ \t　]+|[ \t　]+$/g, '');
+	if (!keyword || keyword.length > 100 || searching)
+		return;
+	targets = (matched[1] === 'タグ') ? 'tagsExact' : 'title,description,tags';
+	searching = true;
+	getSearch(_channel, buildSearchUrl(keyword, targets));
+}
+
+function buildSearchUrl(_keyword, _targets) {
+	return 'https://snapshot.search.nicovideo.jp/api/v2/snapshot/video/contents/search'
+		+ '?q=' + encodeURIComponent(_keyword)
+		+ '&targets=' + _targets
+		+ '&fields=contentId,title,viewCounter'
+		+ '&_sort=-startTime'
+		+ '&_limit=3'
+		+ '&_context=limechat';
+}
+
+function getSearch(_channel, _url) {
+	var axo = XMLHttpRequest();
+	if (!axo) {
+		searching = false;
+		send(_channel, '[URL] 検索に失敗しました');
+		return;
+	}
+	axo.onreadystatechange = function() {
+		if (axo.readyState == 4) {
+			try {
+				if (axo.status == 200)
+					showResults(_channel, axo.responseText);
+				else
+					send(_channel, '[URL] 検索に失敗しました');
+			} catch (e) {
+				log('nico search: ' + e.message);
+				send(_channel, '[URL] 検索に失敗しました');
+			} finally {
+				searching = false;
+				axo.onreadystatechange = new Function();
+			}
+		}
+	};
+	try {
+		axo.open('GET', _url, true);
+		axo.setRequestHeader('User-Agent', 'limechat');
+		axo.send('');
+	} catch (e) {
+		searching = false;
+		axo.onreadystatechange = new Function();
+		log('nico search: ' + e.message);
+		send(_channel, '[URL] 検索に失敗しました');
+	}
+}
+
+function showResults(_channel, _text) {
+	var json = JSON.parse(_text);
+	var i, item, title, views;
+	if (!json || !json.meta || json.meta.status !== 200 || !json.data) {
+		log('nico search: ' + String(_text).slice(0, 200));
+		send(_channel, '[URL] 検索できませんでした');
+		return;
+	}
+	if (!json.data.length) {
+		send(_channel, '[URL] 見つかりません');
+		return;
+	}
+	for (i = 0; i < json.data.length; i++) {
+		item = json.data[i];
+		title = String(item.title || 'No Title').replace(/\r|\n/g, ' ');
+		if (title.length > 80)
+			title = title.slice(0, 80) + '...';
+		views = (typeof item.viewCounter === 'number') ? ' (' + item.viewCounter + '再生)' : '';
+		send(_channel, '[URL] ' + title + views + ' http://www.nicovideo.jp/watch/' + item.contentId);
+	}
+}
+
+function XMLHttpRequest() {
+	if (!id_prog)
+		return null;
+	return new ActiveXObject(id_prog);
+}
 
 /*
     json2.js

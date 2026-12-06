@@ -1,5 +1,5 @@
 ﻿////////////////////////////////////////////////////////////////////////////////////////////////////
-// BouyomiLimeChat.js ～ 棒読みちゃん・LimeChat連携スクリプト
+// 棒読みちゃん連携.js ～ 棒読みちゃん・LimeChat連携スクリプト
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 //■導入方法
 // 1.当ファイルをLimeChatのscriptsフォルダに配置する
@@ -7,7 +7,7 @@
 //
 // 2.LimeChat側でスクリプトを有効にする
 //   ・LimeChatのメニューから「設定→スクリプトの設定」を開く。
-//   ・スクリプトの設定画面で、「BouyomiLimeChat.js」の行を右クリックし、○を付ける。
+//   ・スクリプトの設定画面で、「棒読みちゃん連携.js」の行を右クリックし、○を付ける。
 //   ・スクリプトの設定画面の閉じるボタンを押す。
 //
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -34,7 +34,7 @@ function addTalkTask(text) {
 		}
 	}
 	
-	oShell.Run(sRemoteTalkCmd + " \"" + text.replace("\"", " ") + "\"", 0, false);
+	oShell.Run(sRemoteTalkCmd + " \"" + text.replace(/"/g, " ") + "\"", 0, false);
 }
 
 function talkChat(prefix, text) {
@@ -67,7 +67,7 @@ function event::onLoad() {
 	//addTalkTask("ライムチャットとの連携を開始しました");
 }
 
-function event::onUnLoad() {
+function event::onUnload() {
 	oShell = null;
 	oWmi   = null;
 	

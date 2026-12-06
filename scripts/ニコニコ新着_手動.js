@@ -1,5 +1,5 @@
 ﻿/**
- * @author sura
+ * @author sura(bluesura)
  */
 
 var user_list = [
@@ -76,8 +76,6 @@ var user_list = [
 ];
 /** 最新更新時間を格納する。 */
 var update_list = [];
-/** タイマーの基本時間 @const */
-var all_time = 120000;
 /** 一つの更新を確認するときに、開ける間隔 @const */
 var request_time = 10000;
 /** 新着を送信するチャンネル @const */
@@ -114,7 +112,7 @@ function setTimer() {
 			setTimeout(
 				function() {
 					getXML(num);
-				}, 10000 * i
+				}, request_time * i
 			);
 		})(i);
 	}
@@ -124,8 +122,9 @@ function setTimer() {
  * @description 前回のどこまで更新を確認したか、履歴を書き込みます。
  */
 function writeHistory() {
+	var file;
 	try {
-		var file = openFile(history_path, false);
+		file = openFile(history_path, false);
 		if (file) {
 			for (var i = 0; i < user_list.length; i++) {
 				var user = user_list[i][0];
@@ -135,7 +134,8 @@ function writeHistory() {
 			}
 		}
 	} catch ($) { log('error_write: '+$.message); }
-	file.close();
+	if (file)
+		file.close();
 }
 
 /**
@@ -143,18 +143,18 @@ function writeHistory() {
  * @return {Array} 読み込んだファイルの配列を返す.
  */
 function readHistory() {
+	var file, array = [], line = '';
 	try {
-		var file = openFile(history_path);
-		var array = [];
+		file = openFile(history_path);
 		if (file) {
-			var line = '';
 			while (line = file.readLine()) {
 				line = line.split(',');
 				array[line[0]] = line[1];
 			}
 		}
+	} catch ($) { log('error_read: '+$.message); }
+	if (file)
 		file.close();
-	} catch ($) { log('error_write: '+$.message); }
 	return array;
 }
 
@@ -209,10 +209,12 @@ function sendChannel(_axo, _data) {
 		);
 		//投稿日が前回のものより新しいものが投稿されたら通知
 		if ((update_list[_data.user] < date) || !(update_list[_data.user])) {
-			/<entry>.*?<title>(.*?)<\/title>.*?<\/entry>/i.exec(text);
-			send(action_channel, RegExp.$1);
-			/<entry>.*?<link rel="alternate" type="text\/html" href="(.*?)"\/>.*?<\/entry>/i.exec(text);
-			send(action_channel, RegExp.$1);
+			var titleMatch = /<entry>.*?<title>(.*?)<\/title>.*?<\/entry>/i.exec(text);
+			var linkMatch = /<entry>.*?<link rel="alternate" type="text\/html" href="(.*?)"\/>.*?<\/entry>/i.exec(text);
+			if (titleMatch && linkMatch) {
+				send(action_channel, titleMatch[1]);
+				send(action_channel, linkMatch[1]);
+			}
 			if (sound_file) playSound(sound_file);
 				update_list[_data.user] = date * 1;
 			writeHistory();

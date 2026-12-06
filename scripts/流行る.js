@@ -1,12 +1,7 @@
 ﻿/**
- * @autor sura.
+ * @autor sura(bluesura).
  * @description その顔文字は流行らない。絶対に！.
  */
-
-var HAYARU = (
-	
-
-)();
 
 var UserTimer = function(_time) {
 	if (!_time) _time = 8;
@@ -21,8 +16,10 @@ var UserTimer = function(_time) {
 			if (--user_list[i] <= 0)
 				delete user_list[i];
 		}
-		if (!checkLength(user_list))
+		if (!checkLength(user_list)) {
 			clearInterval(timer);
+			timer = 0;
+		}
 	}
 
 	/** Objectがどれだけ要素を持っていいるか？
@@ -43,7 +40,8 @@ var UserTimer = function(_time) {
 	this.checkUser = function(_nick) {
 		if (!user_list[_nick]) {
 			user_list[_nick] = time;
-			timer = setInterval(setTimer, 1000);
+			if (!timer)
+				timer = setInterval(setTimer, 1000);
 		} else if (user_list[_nick]) {
 			return false;
 		}
@@ -57,8 +55,7 @@ function randSelect(array) { return array[random(array.length)] }
 
 var reg_hayaru = new RegExp(
 	'.*ω[^・]?[^・]?｀.?.?[*＊].?.?[）\)].*' + '|' +
-	'.*[（\(].?.?[*＊].?.?´[^・]?[^・]?ω.*' + '|' +
-	'*[^・]?[^・]?´[^・]?[^・]?ω[^・]?[^・]?｀[^・]?[^・]?*'
+	'.*[（\(].?.?[*＊].?.?´[^・]?[^・]?ω.*'
 );
 var reg_unhayaru = /^(\(\*[^´]ω[^｀]\*\))$/;
 
@@ -81,7 +78,6 @@ function event::onChannelNotice(_prefix, _channel, _text) {
 		if (reg_hayaru.test(_text)) {
 			if (_prefix.nick != myNick) {
 				if (user_timer.checkUser(_prefix.nick)) {
-					playSound(sound_file);
 					send(_channel, '[スクリプト]' + generateHayaru());
 				}
 			}

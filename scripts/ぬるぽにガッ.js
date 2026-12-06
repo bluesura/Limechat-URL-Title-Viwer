@@ -1,5 +1,5 @@
 ﻿/**
- * @autor sura.
+ * @autor sura(bluesura).
  * @description ぬるぽと発言するとガッするスクリプト.
  */
 

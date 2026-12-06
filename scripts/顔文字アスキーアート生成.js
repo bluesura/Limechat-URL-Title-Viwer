@@ -2,7 +2,7 @@
  * TODO
  * 装飾パーツ（汗とか花）を付け足したい
  * 装飾パーツ２（.zZ,雰囲気を表すもの）を付け足したい
- * @autor sura
+ * @autor sura(bluesura)
  * @description ランダムにパーツを選んで顔文字を生成します。
  */
 
@@ -114,12 +114,12 @@ for (var i = 0, length = list_center_ohana.length; i < length; i++) {
 	list_okuti.push(list_center_ohana[i]);
 }
 for (var i = 0, length = list_left_ohana.length; i < length; i++) {
-	for (var j = 0, length = list_ohana_okuti.length; i < length; i++) {
+	for (var j = 0, mouthLength = list_ohana_okuti.length; j < mouthLength; j++) {
 		list_okuti.push(list_left_ohana[i] + list_ohana_okuti[j]);
 	}
 }
 for (var i = 0, length = list_right_ohana.length; i < length; i++) {
-	for (var j = 0, length = list_ohana_okuti.length; i < length; i++) {
+	for (var j = 0, mouthLength = list_ohana_okuti.length; j < mouthLength; j++) {
 		list_okuti.push(list_ohana_okuti[j] + list_right_ohana[i]);
 	}
 }

@@ -54,16 +54,17 @@ function isChannel(_channel) {
 	return false;
 }
 function readHistory() {
+	var file, line = '';
 	try {
-		var file = openFile(path);
+		file = openFile(path);
 		if (file) {
-			var line = '';
 			while (line = file.readLine()) {
 				url = line;
 			}
 		}
+	} catch ($) { log('error_read: '+$.message); }
+	if (file)
 		file.close();
-	} catch ($) { log('error_write: '+$.message); }
 }
 function changeTopic(_channel, _url) {
 	url = _url;
@@ -79,13 +80,15 @@ function setMahjongTopic(_channel, _message) {
 	topic(_channel, '現在のURLは ' + _message + ' です。「new」で新しいURLを表示、「url」で今打っている場所のURLを表示します。');
 }
 function writeHistory() {
+	var file;
 	try {
-		var file = openFile(path, false);
+		file = openFile(path, false);
 		if (file) {
 			file.writeLine(url);
 		}
 	} catch ($) { log('error_write: '+$.message); }
-	file.close();
+	if (file)
+		file.close();
 }
 
 return LimechatEvents;

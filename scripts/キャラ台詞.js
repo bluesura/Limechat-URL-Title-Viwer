@@ -1,4 +1,4 @@
-﻿function random(n) { return Math.floor(Math.random() * (new Date()).getMilliseconds() % n) }
+﻿function random(n) { return Math.floor(Math.random() * n) }
 function randSelect(array) { return array[random(array.length)] }
 function randomTime() {return random(100)+randSelect(['年','時間','日','分','秒']);}
 
@@ -167,7 +167,8 @@ var character = randSelect([
 		var select = randSelect(character[1]);
 		select[3] = !select[3] ? '' : select[3];
 		_name = ((select[2] == 1) ? _name : '');
-		return '<color ' + color[select[1]] + '>' +
+		var colorName = (typeof select[1] === 'number') ? color[select[1]] : '';
+		return (colorName ? '<color ' + colorName + '>' : '') +
 			character[0] + select[3] + _name + select[0];
 	} catch (e) {
 		log(e.message);

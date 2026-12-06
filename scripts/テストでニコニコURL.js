@@ -1,9 +1,9 @@
 ﻿/**
- * @autor sura.
+ * @autor sura(bluesura).
  * @description .
  */
 
-function random(n) { return Math.floor(Math.random() * 10000000 % n) }
+function random(n) { return Math.floor(Math.random() * n) }
 
 var reg_keyword1 = /^test$/i;
 var RAND_SEED = 20196760;

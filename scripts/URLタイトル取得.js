@@ -1,6 +1,6 @@
 ﻿/**
  @description LimechatでのURL解析用スクリプト.
- @author sura.
+ @author sura(bluesura).
  @version v1_6_2.
  @since 2011/08/21.
  */
@@ -21,21 +21,19 @@ function event::onUnload() {
 
 var TITLE = (function() {
 
-var COLOR_ = '',
-	FLG_SPECIAL_URL = 1;
-
 var title = {
 	onLoad: function() {
 	},
 	onUnload: function() {
 	},
 	onChannelText: function(_prefix, _channel, _text) {
-		if(/^([sn]m\d{3,8})/i.exec(_text)) {
-			var nicoURL = 'http://www.nicovideo.jp/watch/' + RegExp.$1;
+		var matched;
+		if ((matched = /^([sn]m\d{3,8})/i.exec(_text))) {
+			var nicoURL = 'http://www.nicovideo.jp/watch/' + matched[1];
 			send(_channel, '<color red><bold>[URL] <stop><bold>' + nicoURL);
 			getHTTP(_channel, convertURL(nicoURL), 'HEAD');
-		} else if (/(h?ttps?:\/\/[\w-~+*_@.,';:!?$&=%#()\/]+)/i.exec(_text)) {
-			getHTTP(_channel, convertURL(RegExp.$1), 'HEAD');
+		} else if ((matched = /(h?ttps?:\/\/[\w-~+*_@.,';:!?$&=%#()\/]+)/i.exec(_text))) {
+			getHTTP(_channel, convertURL(matched[1]), 'HEAD');
 		}
 	}
 };
@@ -46,16 +44,17 @@ var title = {
  @return {String} 変換されたか・されてないURL.
  */
 function convertURL(_url) {
+	var matched;
 	if (/^(ttps?:\/\/[\w-~+*_@.,';:!?$&=%#()\/]+)/i.exec(_url))
 		_url = 'h' + _url;
 
 	/*アンカーはエラー？を発生させるため回避*/
 	_url = _url.replace(/#\w*$/i, '');
 
-	if (/^http:\/\/(?:www.nicovideo.jp\/watch|nico\.ms)\/((?:[sn]m)?\d+)/i.exec(_url))
-		return 'http://ext.nicovideo.jp/api/getthumbinfo/' + RegExp.$1;
-	else if (/^http:\/\/www.youtube.com\/watch?.*?v=([\-\w]+)/i.exec(_url))
-		return 'http://gdata.youtube.com/feeds/api/videos/' + RegExp.$1;
+	if ((matched = /^https?:\/\/(?:www\.nicovideo\.jp\/watch|nico\.ms)\/((?:[sn]m)?\d+)/i.exec(_url)))
+		return 'http://ext.nicovideo.jp/api/getthumbinfo/' + matched[1];
+	else if ((matched = /^https?:\/\/www\.youtube\.com\/watch\?.*?v=([\-\w]+)/i.exec(_url)))
+		return 'http://gdata.youtube.com/feeds/api/videos/' + matched[1];
 	return _url;
 }
 
@@ -75,14 +74,16 @@ function getHTTP(_channel, _url, _method) {
 					// タイトル表示
 					send(_channel, '<color>07[URL] <stop>' + checkUrl(_url, encodeCharset(axo)));
 				} else if (_method == 'HEAD') {
-					if (/(text\/\w+|application\/(atom(cat|svc)?\+)?xml).+/.exec(axo.getResponseHeader('Content-Type'))) {
+					if (/(text\/\w+|application\/(atom(cat|svc)?\+)?xml)/.exec(axo.getResponseHeader('Content-Type'))) {
 						getHTTP(_channel, _url, 'GET');
 					} else if (axo.getResponseHeader('Content-Length')) {
 						// ファイルサイズ表示
 						send(_channel, '<color>07[script] <stop><' + getStringFilesize(axo.getResponseHeader('Content-Length')) + '>');
 					}
 				}
-			} catch (e) {} finally {
+			} catch (e) {
+				log('Error005:' + e.message);
+			} finally {
 				axo.onreadystatechange = new Function();/*メモリリーク回避*/
 			}
 		}
@@ -116,7 +117,7 @@ var id_prog = (function() {
 		'Msxml2.XMLHTTP',
 		'Microsoft.XMLHTTP'
 	];
-	for (var i = progIDs.length; i--;) {
+	for (var i = 0; i < progIDs.length; i++) {
 		try {
 			new ActiveXObject(progIDs[i]);
 			return progIDs[i];
@@ -163,10 +164,11 @@ function encodeCharset(_axo) {
 	var charset = '_autodetect';
 	try {
 		var text = _axo.responseText.slice(0, 1024*1024/2);
-		if (_axo.getResponseHeader('Content-Type').match(/charset=["']?([\w-]+)/i)) {
-			charset = RegExp.$1;
-		} else if (text.match(/<head(?:.|\n)*?>(?:.|\n)*?charset=["']?([\w-_]+)(?:.|\n)*?<\/head>/i)) {
-			charset = RegExp.$1;
+		var charsetMatch = _axo.getResponseHeader('Content-Type').match(/charset=["']?([\w-]+)/i);
+		if (charsetMatch) {
+			charset = charsetMatch[1];
+		} else if ((charsetMatch = text.match(/<head(?:.|\n)*?>(?:.|\n)*?charset=["']?([\w-_]+)(?:.|\n)*?<\/head>/i))) {
+			charset = charsetMatch[1];
 		}
 	} catch (e) {
 		charset = 'Shift_JIS';
@@ -215,10 +217,12 @@ var hosts = {
 	} catch (e) {return hosts['*'](_text)}},
 	'www1.axfc.net': function (_text) {try {
 		var temp = '' + hosts['*'](_text);
-		if (/<div class="comme"><h3>投稿者ファイル説明<\/h3><p>(.*?)<br><\/p>/.exec(_text))
-			temp += ' <color>12[説明]<stop>' + RegExp.$1;
-		if (/<h3>オリジナルファイルネーム<\/h3><p>(.*?)<\/p><\/div>/.exec(_text))
-			temp += ' <color>12[file]<stop>' + RegExp.$1;
+		var descMatch = /<div class="comme"><h3>投稿者ファイル説明<\/h3><p>(.*?)<br><\/p>/.exec(_text);
+		if (descMatch)
+			temp += ' <color>12[説明]<stop>' + descMatch[1];
+		var fileMatch = /<h3>オリジナルファイルネーム<\/h3><p>(.*?)<\/p><\/div>/.exec(_text);
+		if (fileMatch)
+			temp += ' <color>12[file]<stop>' + fileMatch[1];
 		return temp;
 	} catch (e) {return hosts['*'](_text)}},
 	'u6.getuploader.com': function (_text) {try {
@@ -236,8 +240,9 @@ var hosts = {
  @return {String} 解析結果.
  */
 	'*': function (_text) {try {
-		if (/<title.*?>((?:.|\n|\r)*?)<\/title>/i.exec(_text))
-			return RegExp.$1;
+		var titleMatch = /<title.*?>((?:.|\n|\r)*?)<\/title>/i.exec(_text);
+		if (titleMatch)
+			return titleMatch[1];
 		else
 			return 'No Title';
 	} catch (e) {return 'Error002:'+e.message;}}
